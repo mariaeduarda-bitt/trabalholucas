@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Forca – Bioma da Araucária</title>
+<style>
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:      #F5F2EB;
+  --card:    #FDFAF4;
+  --tronco:  #4A3525;
+  --verde:   #1E4620;
+  --verde2:  #2A5C2E;
+  --terra:   #8B4513;
+  --bege:    #D6CDB8;
+  --leve:    #7A6650;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 16px 60px;
+  position: relative;
+  overflow-x: hidden;
+  background: linear-gradient(170deg, #0d1f0e 0%, #1a3a1c 50%, #2d5a30 100%);
+}
+
+/* ARVORES DECORATIVAS */
+.arvore-bg {
+  position: fixed;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.arvore-bg .tronco-bg {
+  width: 10px;
+  background: #2c1a0e;
+}
+.tri {
+  width: 0;
+  height: 0;
+  border-left: solid transparent;
+  border-right: solid transparent;
+  border-bottom: solid;
+  margin: 0 auto;
+}
+
+header, .game-card, .historico-card { position: relative; z-index: 1; }
+
+/* HEADER */
+header { text-align: center; margin-bottom: 28px; }
+
+.badge {
+  display: inline-block;
+  background: var(--verde);
+  color: #c8e6c9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 5px 16px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #e8f5e9;
+  letter-spacing: -0.5px;
+}
+
+header p {
+  font-size: 0.75rem;
+  color: #81c784;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* CARD */
+.game-card {
+  background: var(--card);
+  border: 1px solid var(--bege);
+  border-radius: 24px;
+  padding: 32px 36px;
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+/* PLACAR */
+.placar-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+}
+
+.placar-item {
+  background: var(--bg);
+  border: 1px solid var(--bege);
+  border-radius: 14px;
+  padding: 10px 20px;
+  text-align: center;
+  flex: 1;
+  max-width: 130px;
+}
+
+.placar-item .valor {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--verde);
+  display: block;
+}
+
+.placar-item .rotulo {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--leve);
+  display: block;
+  margin-top: 2px;
+}
+
+.divisor { width: 100%; height: 1px; background: var(--bege); }
+
+/* DICA */
+.dica-box {
+  background: #eef7ee;
+  border: 1px solid #b8d8b9;
+  border-radius: 14px;
+  padding: 14px 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.dica-rotulo {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--verde2);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.dica-texto {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--tronco);
+  line-height: 1.5;
+}
+
+/* ── FORCA ── */
+.forca-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.forca-wrap {
+  position: relative;
+  width: 200px;
+  height: 220px;
+}
+
+/* Estrutura */
+.f-base  { position:absolute; bottom:0;    left:10px;  width:140px; height:6px;  background:var(--tronco); border-radius:3px; }
+.f-poste { position:absolute; bottom:6px;  left:44px;  width:6px;   height:200px;background:var(--tronco); border-radius:3px; }
+.f-trave { position:absolute; top:0;       left:44px;  width:100px; height:6px;  background:var(--tronco); border-radius:3px; }
+.f-corda { position:absolute; top:6px;     left:138px; width:4px;   height:30px; background:var(--tronco); border-radius:2px; }
+
+/* Boneco — centralizado na corda */
+.b-cabeca {
+  position: absolute;
+  top: 36px;
+  left: 122px;
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--tronco);
+  border-radius: 50%;
+  display: none;
+}
+
+.b-corpo {
+  position: absolute;
+  top: 72px;
+  left: 138px;
+  width: 4px;
+  height: 52px;
+  background: var(--tronco);
+  border-radius: 2px;
+  display: none;
+}
+
+.b-braco-e {
+  position: absolute;
+  top: 86px;
+  left: 110px;
+  width: 28px;
+  height: 4px;
+  background: var(--tronco);
+  border-radius: 2px;
+  transform: rotate(30deg);
+  transform-origin: right center;
+  display: none;
+}
+
+.b-braco-d {
+  position: absolute;
+  top: 86px;
+  left: 142px;
+  width: 28px;
+  height: 4px;
+  background: var(--tronco);
+  border-radius: 2px;
+  transform: rotate(-30deg);
+  transform-origin: left center;
+  display: none;
+}
+
+.b-perna-e {
+  position: absolute;
+  top: 120px;
+  left: 112px;
+  width: 30px;
+  height: 4px;
+  background: var(--tronco);
+  border-radius: 2px;
+  transform: rotate(40deg);
+  transform-origin: right center;
+  display: none;
+}
+
+.b-perna-d {
+  position: absolute;
+  top: 120px;
+  left: 142px;
+  width: 30px;
+  height: 4px;
+  background: var(--tronco);
+  border-radius: 2px;
+  transform: rotate(-40deg);
+  transform-origin: left center;
+  display: none;
+}
+
+/* TENTATIVAS */
+.tentativas-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tentativas-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--leve);
+}
+
+.bolinha {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--verde);
+  transition: background 0.3s, transform 0.2s;
+}
+
+.bolinha.usada {
+  background: var(--terra);
+  transform: scale(0.75);
+}
+
+/* PALAVRA */
+.palavra-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.letra-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.letra-char {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--verde);
+  min-width: 26px;
+  text-align: center;
+  min-height: 34px;
+  line-height: 1;
+}
+
+.letra-linha {
+  width: 30px;
+  height: 2.5px;
+  background: var(--tronco);
+  border-radius: 2px;
+}
+
+/* ERROS */
+.erros-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 22px;
+}
+
+.erros-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--leve);
+}
+
+.letra-errada {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--terra);
+  text-decoration: line-through;
+  letter-spacing: 1px;
+}
+
+/* TECLADO */
+.teclado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.tecla {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--bege);
+  background: var(--bg);
+  color: var(--tronco);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+
+.tecla:hover:not(:disabled) {
+  background: var(--verde);
+  color: #e8f5e9;
+  border-color: var(--verde);
+  transform: translateY(-2px);
+}
+
+.tecla.acerto {
+  background: var(--verde2);
+  color: #e8f5e9;
+  border-color: var(--verde2);
+  cursor: default;
+}
+
+.tecla.erro {
+  background: #f9ede8;
+  color: var(--terra);
+  border-color: #deb8a0;
+  text-decoration: line-through;
+  cursor: default;
+  opacity: 0.6;
+}
+
+.tecla:disabled { cursor: default; }
+
+/* MENSAGEM */
+.mensagem {
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  min-height: 24px;
+  color: var(--verde);
+}
+
+.mensagem.derrota { color: var(--terra); }
+
+/* BOTAO */
+.btn-reiniciar {
+  padding: 12px 36px;
+  background: var(--tronco);
+  color: var(--bg);
+  border: none;
+  border-radius: 30px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.btn-reiniciar:hover { background: var(--verde); transform: translateY(-2px); }
+.btn-reiniciar:active { transform: translateY(0); }
+
+/* HISTORICO */
+.historico-card {
+  background: rgba(253,250,244,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+  padding: 20px 28px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 16px;
+}
+
+.historico-titulo {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #81c784;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.historico-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #c8e6c9;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.04);
+}
+
+.tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.tag.vitoria     { background: #1E4620; color: #c8e6c9; }
+.tag.derrota-tag { background: #6d2d0f; color: #ffccbc; }
+
+@media (max-width: 480px) {
+  header h1      { font-size: 1.6rem; }
+  .game-card     { padding: 24px 14px; }
+  .tecla         { width: 32px; height: 32px; font-size: 11px; }
+  .letra-char    { font-size: 1.3rem; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Arvores decorativas -->
+<div class="arvore-bg" style="left:2%;">
+  <div class="tri" style="border-left-width:22px;border-right-width:22px;border-bottom-width:36px;border-bottom-color:#0d2e0f;"></div>
+  <div class="tri" style="border-left-width:30px;border-right-width:30px;border-bottom-width:46px;border-bottom-color:#0f3311;margin-top:-18px;"></div>
+  <div class="tri" style="border-left-width:38px;border-right-width:38px;border-bottom-width:54px;border-bottom-color:#113614;margin-top:-22px;"></div>
+  <div class="tronco-bg" style="height:90px;"></div>
+</div>
+<div class="arvore-bg" style="right:3%;">
+  <div class="tri" style="border-left-width:18px;border-right-width:18px;border-bottom-width:30px;border-bottom-color:#0d2e0f;"></div>
+  <div class="tri" style="border-left-width:26px;border-right-width:26px;border-bottom-width:42px;border-bottom-color:#0f3311;margin-top:-14px;"></div>
+  <div class="tri" style="border-left-width:34px;border-right-width:34px;border-bottom-width:52px;border-bottom-color:#113614;margin-top:-18px;"></div>
+  <div class="tri" style="border-left-width:42px;border-right-width:42px;border-bottom-width:60px;border-bottom-color:#143d17;margin-top:-22px;"></div>
+  <div class="tronco-bg" style="height:110px;"></div>
+</div>
+<div class="arvore-bg" style="left:16%;opacity:0.4;">
+  <div class="tri" style="border-left-width:16px;border-right-width:16px;border-bottom-width:26px;border-bottom-color:#0d2e0f;"></div>
+  <div class="tri" style="border-left-width:22px;border-right-width:22px;border-bottom-width:36px;border-bottom-color:#0f3311;margin-top:-12px;"></div>
+  <div class="tri" style="border-left-width:28px;border-right-width:28px;border-bottom-width:44px;border-bottom-color:#113614;margin-top:-16px;"></div>
+  <div class="tronco-bg" style="height:70px;"></div>
+</div>
+<div class="arvore-bg" style="right:18%;opacity:0.35;">
+  <div class="tri" style="border-left-width:14px;border-right-width:14px;border-bottom-width:24px;border-bottom-color:#0d2e0f;"></div>
+  <div class="tri" style="border-left-width:20px;border-right-width:20px;border-bottom-width:34px;border-bottom-color:#0f3311;margin-top:-12px;"></div>
+  <div class="tri" style="border-left-width:26px;border-right-width:26px;border-bottom-width:42px;border-bottom-color:#113614;margin-top:-16px;"></div>
+  <div class="tronco-bg" style="height:60px;"></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="badge">Floresta com Araucarias</div>
+  <h1>Jogo da Forca</h1>
+  <p>Bioma da Araucaria — Brasil Sul</p>
+</header>
+
+<!-- CARD PRINCIPAL -->
+<div class="game-card">
+
+  <div class="placar-row">
+    <div class="placar-item">
+      <span class="valor" id="pontos">0</span>
+      <span class="rotulo">Pontos</span>
+    </div>
+    <div class="placar-item">
+      <span class="valor" id="vitorias">0</span>
+      <span class="rotulo">Vitorias</span>
+    </div>
+    <div class="placar-item">
+      <span class="valor" id="derrotas">0</span>
+      <span class="rotulo">Derrotas</span>
+    </div>
+  </div>
+
+  <div class="divisor"></div>
+
+  <div class="dica-box">
+    <span class="dica-rotulo">Pergunta</span>
+    <span class="dica-texto" id="dica-texto">Carregando...</span>
+  </div>
+
+  <!-- FORCA -->
+  <div class="forca-container">
+    <div class="forca-wrap">
+      <div class="f-base"></div>
+      <div class="f-poste"></div>
+      <div class="f-trave"></div>
+      <div class="f-corda"></div>
+      <div class="b-cabeca"  id="p1"></div>
+      <div class="b-corpo"   id="p2"></div>
+      <div class="b-braco-e" id="p3"></div>
+      <div class="b-braco-d" id="p4"></div>
+      <div class="b-perna-e" id="p5"></div>
+      <div class="b-perna-d" id="p6"></div>
+    </div>
+  </div>
+
+  <div class="tentativas-row">
+    <span class="tentativas-label">Tentativas:</span>
+    <div id="bolinhas" style="display:flex;gap:6px;"></div>
+  </div>
+
+  <div id="palavra-container" class="palavra-container"></div>
+
+  <div class="erros-box">
+    <span class="erros-label">Erros:</span>
+    <div id="erros-lista" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+  </div>
+
+  <div class="divisor"></div>
+
+  <div id="teclado" class="teclado"></div>
+
+  <div id="mensagem" class="mensagem"></div>
+
+  <button class="btn-reiniciar" onclick="iniciarJogo()">Proxima Pergunta</button>
+
+</div>
+
+<!-- HISTORICO -->
+<div class="historico-card">
+  <div class="historico-titulo">Historico de Partidas</div>
+  <div class="historico-lista" id="historico-lista">
+    <div style="font-size:12px;color:#81c784;text-align:center;opacity:0.5;">Nenhuma partida ainda.</div>
+  </div>
+</div>
+
+<script>
+
+const perguntas = [
+  { pergunta: "Qual e a arvore simbolo desse bioma?",                         resposta: "ARAUCARIA"    },
+  { pergunta: "Como e chamado o fruto produzido pela araucaria?",             resposta: "PINHAO"       },
+  { pergunta: "Qual ave dispersa as sementes da araucaria?",                  resposta: "GRALHAAZUL"   },
+  { pergunta: "Em qual regiao do Brasil esse bioma e mais comum?",            resposta: "SUL"          },
+  { pergunta: "Qual estado possui grandes areas de Floresta com Araucarias?", resposta: "PARANA"       },
+  { pergunta: "Qual e o principal tipo de vegetacao desse bioma?",            resposta: "FLORESTA"     },
+  { pergunta: "Como e chamado o processo de destruicao da vegetacao nativa?", resposta: "DESMATAMENTO" },
+  { pergunta: "O pinhao e uma:",                                              resposta: "SEMENTE"      },
+  { pergunta: "Qual caracteristica marca a copa da araucaria?",               resposta: "UMBELA"       },
+  { pergunta: "A araucaria esta ameacada principalmente por:",                resposta: "DESMATAMENTO" },
+];
+
+const LETRAS  = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const MAX_ERR = 6;
+/* ordem correta das partes: cabeca, corpo, braco-e, braco-d, perna-e, perna-d */
+const PARTES  = ["p1","p2","p3","p4","p5","p6"];
+
+let palavraAtual = "";
+let dicaAtual    = "";
+let letrasUsadas = [];
+let erros        = 0;
+let jogoAtivo    = false;
+let pontos       = 0;
+let vitorias     = 0;
+let derrotas     = 0;
+let historico    = [];
+let usadas       = [];
+
+function iniciarJogo() {
+  let idx;
+  do { idx = Math.floor(Math.random() * perguntas.length); }
+  while (usadas.includes(idx) && usadas.length < perguntas.length);
+  if (usadas.length >= perguntas.length) usadas = [];
+  usadas.push(idx);
+
+  const item   = perguntas[idx];
+  palavraAtual = item.resposta;
+  dicaAtual    = item.pergunta;
+  letrasUsadas = [];
+  erros        = 0;
+  jogoAtivo    = true;
+
+  document.getElementById("mensagem").textContent = "";
+  document.getElementById("mensagem").className   = "mensagem";
+  document.getElementById("erros-lista").innerHTML = "";
+  document.getElementById("dica-texto").textContent = dicaAtual;
+
+  /* Esconde todas as partes do boneco */
+  PARTES.forEach(id => document.getElementById(id).style.display = "none");
+
+  atualizarBolinhas();
+  renderizarPalavra();
+  renderizarTeclado();
+}
+
+function renderizarPalavra() {
+  const cont = document.getElementById("palavra-container");
+  cont.innerHTML = "";
+  for (const char of palavraAtual) {
+    const slot   = document.createElement("div");
+    slot.className = "letra-slot";
+    const charEl = document.createElement("div");
+    charEl.className   = "letra-char";
+    charEl.textContent = letrasUsadas.includes(char) ? char : "";
+    const linha  = document.createElement("div");
+    linha.className = "letra-linha";
+    slot.appendChild(charEl);
+    slot.appendChild(linha);
+    cont.appendChild(slot);
+  }
+}
+
+function renderizarTeclado() {
+  const teclado = document.getElementById("teclado");
+  teclado.innerHTML = "";
+  for (const letra of LETRAS) {
+    const btn = document.createElement("button");
+    btn.className   = "tecla";
+    btn.textContent = letra;
+    btn.id          = "tecla-" + letra;
+    btn.onclick     = () => chutar(letra);
+    if (letrasUsadas.includes(letra)) {
+      btn.classList.add(palavraAtual.includes(letra) ? "acerto" : "erro");
+      btn.disabled = true;
+    }
+    teclado.appendChild(btn);
+  }
+}
+
+function chutar(letra) {
+  if (!jogoAtivo || letrasUsadas.includes(letra)) return;
+  letrasUsadas.push(letra);
+  const btn = document.getElementById("tecla-" + letra);
+
+  if (palavraAtual.includes(letra)) {
+    btn.classList.add("acerto");
+  } else {
+    /* Mostra a proxima parte do boneco */
+    document.getElementById(PARTES[erros]).style.display = "block";
+    erros++;
+
+    btn.classList.add("erro");
+    const span = document.createElement("span");
+    span.className   = "letra-errada";
+    span.textContent = letra;
+    document.getElementById("erros-lista").appendChild(span);
+    atualizarBolinhas();
+  }
+
+  btn.disabled = true;
+  renderizarPalavra();
+  verificarFim();
+}
+
+function atualizarBolinhas() {
+  const cont = document.getElementById("bolinhas");
+  cont.innerHTML = "";
+  for (let i = 0; i < MAX_ERR; i++) {
+    const b = document.createElement("div");
+    b.className = "bolinha" + (i < erros ? " usada" : "");
+    cont.appendChild(b);
+  }
+}
+
+function verificarFim() {
+  const venceu = [...palavraAtual].every(c => letrasUsadas.includes(c));
+  const perdeu = erros >= MAX_ERR;
+  const msg    = document.getElementById("mensagem");
+
+  if (venceu) {
+    pontos += 10; vitorias++;
+    msg.textContent = "Parabens! Voce acertou! +10 pontos";
+    msg.className   = "mensagem";
+    jogoAtivo = false;
+    desativarTeclado();
+    adicionarHistorico(true);
+    atualizarPlacar();
+  } else if (perdeu) {
+    derrotas++;
+    msg.textContent = "Que pena! A resposta era: " + palavraAtual;
+    msg.className   = "mensagem derrota";
+    jogoAtivo = false;
+    revelarPalavra();
+    desativarTeclado();
+    adicionarHistorico(false);
+    atualizarPlacar();
+  }
+}
+
+function revelarPalavra() {
+  const slots = document.getElementById("palavra-container").querySelectorAll(".letra-char");
+  let i = 0;
+  for (const char of palavraAtual) { if (slots[i]) slots[i].textContent = char; i++; }
+}
+
+function desativarTeclado() {
+  document.querySelectorAll(".tecla").forEach(b => b.disabled = true);
+}
+
+function atualizarPlacar() {
+  document.getElementById("pontos").textContent   = pontos;
+  document.getElementById("vitorias").textContent = vitorias;
+  document.getElementById("derrotas").textContent = derrotas;
+}
+
+function adicionarHistorico(ganhou) {
+  historico.unshift({ palavra: palavraAtual, ganhou });
+  const lista = document.getElementById("historico-lista");
+  lista.innerHTML = "";
+  historico.slice(0, 10).forEach(item => {
+    const div = document.createElement("div");
+    div.className = "historico-item";
+    const tag = document.createElement("span");
+    tag.className   = "tag " + (item.ganhou ? "vitoria" : "derrota-tag");
+    tag.textContent = item.ganhou ? "Acerto" : "Erro";
+    const txt = document.createElement("span");
+    txt.textContent = item.palavra;
+    div.appendChild(tag);
+    div.appendChild(txt);
+    lista.appendChild(div);
+  });
+}
+
+document.addEventListener("keydown", e => {
+  const l = e.key.toUpperCase();
+  if (LETRAS.includes(l) && jogoAtivo) chutar(l);
+});
+
+iniciarJogo();
+
+</script>
+</body>
+</html>
